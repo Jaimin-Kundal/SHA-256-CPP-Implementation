@@ -34,7 +34,7 @@ vector<u8> sha256_pad(const vector<u8>& message){
     return msg;
 
 }
-
+// Split the Block into the words
 void create_W0_W15(const vector<u8>& block,u32 W[16]){
     for(int i=0;i<16;i++){
         int idx= i*4;
@@ -43,6 +43,19 @@ void create_W0_W15(const vector<u8>& block,u32 W[16]){
                ((u32)block[idx+2] << 8)   |
                ((u32)block[idx+3]));
                //It acculmualet 4 , 8 bits words to create one 32 bit word 
+    }
+}
+
+u32 rotr(u32 x, int n){
+    return (x >> n | x << (32-n));  // Cyclic Rorate Right Function 
+}
+
+// Expands 16 words to 64 words 
+void expand_w(u32 W[64]){
+    for(int i=16 ;i<64 ;i++){
+        u32 s0 = rotr(W[i-15],7) ^ rotr(W[i-15],18) ^ (W[i-15 ] >> 3);
+        u32 s1 = rotr(W[i-2],17) ^ rotr(W[i-2],19) ^ (W[i-2] >> 10);
+        W[i]= s0 + W[i-7] +s1 + W[i-16];
     }
 }
 
@@ -60,12 +73,14 @@ int main(){
         vector<u8> block(padded.begin() + offset,padded.begin() + offset + 64 );
 
         //Create W[0..15]
-        u32 W[16];
+        u32 W[64];
         create_W0_W15(block,W);
+        //Expands its with W[16..63]
+        expand_w(W);
 
         //print the woerd for the verfication 
         cout << "---- Block starting at offset " << offset << " ----\n";
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < 64; i++) {
             printf("W[%d] = %08x\n", i, W[i]);
         }
 
